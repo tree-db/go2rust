@@ -270,10 +270,19 @@ mod abi_data {
         let x = Ptr::new(5isize);
         let i = gort::iface::Iface::new(x);
         assert_eq!(i.w, x.raw() as *const u8, "a pointer is its interface's data word");
-        assert!(i.t.unwrap().kind_ & KIND_DIRECT_IFACE != 0);
+        let ptr = i.t.unwrap();
+        if cfg!(feature = "abi-direct-iface-tflag") {
+            assert_eq!(ptr.kind_, Kind::Pointer as u8);
+            assert_ne!(ptr.tflag & (1 << 5), 0);
+        } else {
+            assert_eq!(ptr.kind_, Kind::Pointer as u8 | KIND_DIRECT_IFACE);
+            assert_eq!(ptr.tflag & (1 << 5), 0);
+        }
         assert_eq!(i.val_opt().and_then(|v| v.downcast_ref::<Ptr<isize>>()).map(|p| p.load()), Some(5));
         let s = gort::iface::Iface::new(GoString::lit("s"));
-        assert!(s.t.unwrap().kind_ & KIND_DIRECT_IFACE == 0);
+        let string = s.t.unwrap();
+        assert_eq!(string.kind_, Kind::String as u8);
+        assert_eq!(string.tflag & (1 << 5), 0);
     }
 
     pub fn methods_are_in_the_uncommon_type() {

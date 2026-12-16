@@ -458,7 +458,13 @@ func (t *translator) cargoToml(p *packages.Package, dir, rootFile string, isMain
 	} else {
 		fmt.Fprintf(&b, "[lib]\npath = %q\n\n", rootFile)
 	}
-	fmt.Fprintf(&b, "[dependencies]\ngort = { path = %q }\n", relPath(dir, t.rt))
+	fmt.Fprintf(&b, "[dependencies]\ngort = { path = %q", relPath(dir, t.rt))
+	// Match the loaded internal/abi, which may come from a different Go
+	// toolchain than the one that built this translator or runs Cargo.
+	if p.PkgPath == "internal/abi" && p.Types.Scope().Lookup("TFlagDirectIface") != nil {
+		b.WriteString(", features = [\"abi-direct-iface-tflag\"]")
+	}
+	b.WriteString(" }\n")
 	keys := make([]string, 0, len(deps))
 	for k := range deps {
 		keys = append(keys, k)

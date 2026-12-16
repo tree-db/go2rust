@@ -9,6 +9,9 @@ path = "src/lib.rs"
 
 [dependencies]
 
+[features]
+abi-direct-iface-tflag = []
+
 # Tests of the runtime's own machinery, run on threads the collector
 # knows: the default harness runs tests on threads it makes itself.
 [[test]]
