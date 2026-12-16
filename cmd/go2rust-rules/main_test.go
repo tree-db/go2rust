@@ -78,3 +78,22 @@ func TestRustfmtFormatsEachFileOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestBlankVariableComments(t *testing.T) {
+	tmp := t.TempDir()
+	out := filepath.Join(tmp, "out")
+	if err := run("testdata/blank_layout", out, "", filepath.Join(tmp, "cache")); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(out, "layout_go.rs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := string(data)
+	if !strings.Contains(code, "/// Keep the public counter documented.") ||
+		!strings.Contains(code, "// Check the word size.") ||
+		!strings.Contains(code, "// Check both directions.") ||
+		strings.Contains(code, "/// Check") {
+		t.Fatalf("only emitted items can have doc comments:\n%s", code)
+	}
+}

@@ -79,12 +79,22 @@ func (e *Emitter) decl(d ast.Decl) string {
 
 // docComment writes a Go doc comment as a Rust one.
 func docComment(g *ast.CommentGroup) string {
+	return commentLines(g, "/// ")
+}
+
+// A declaration that emits no Rust item has nothing for rustdoc to
+// attach a comment to. Preserve the text as an ordinary line comment.
+func plainComment(g *ast.CommentGroup) string {
+	return commentLines(g, "// ")
+}
+
+func commentLines(g *ast.CommentGroup, prefix string) string {
 	if g == nil {
 		return ""
 	}
 	var b strings.Builder
 	for _, line := range strings.Split(strings.TrimRight(g.Text(), "\n"), "\n") {
-		b.WriteString("/// " + line + "\n")
+		b.WriteString(prefix + line + "\n")
 	}
 	return b.String()
 }

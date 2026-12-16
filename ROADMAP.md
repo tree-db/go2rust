@@ -10,6 +10,7 @@ Basic program transpilation
 
 Variables, basic types, maps, nil, interface{}, type assertions, control flow
 
+- Rules preserve comments on blank package variables as plain text when a layout assertion emits no Rust item.
 - ✅ Raw string literals - backtick strings emit valid escaped Rust strings (regex_basic promoted, 2026-05-06)
 - ✅ Parallel declarations of collection literals - `a, b := []int{1}, [2]int{}` and `m, n := map[string]int{}, 0` give each variable the literal's collection, as a declaration of one does, and `[2]P{}` is an array of zero structs (parallel_define_collection_literals added, 2026-12-03)
 - ✅ Parallel declarations read before later calls - `a, b, c := cap(x), f(), cap(x)` reads `x` before `f` assigns it and after, as Go orders calls and builtins left to right: a value that borrows a variable lets go of it before a later value calls a function (parallel_declaration_reads_before_later_calls added)
