@@ -2,6 +2,8 @@
 
 ## Implementation Status
 
+- Go 1.26 on Linux with cgo disabled now has the runtime hook for `syscall.Clearenv`. The translated syscall package owns the Go environment.
+
 ### ✅ Phase 1: Hello World
 
 Basic program transpilation

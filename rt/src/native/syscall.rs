@@ -47,6 +47,9 @@ pub fn runtimeSetenv(_k: GoString, _v: GoString) {}
 
 pub fn runtimeUnsetenv(_k: GoString) {}
 
+/// Go 1.26 batches the cgo notifications in a single hook. Clearenv
+/// itself resets syscall's map and slice even with cgo disabled.
+pub fn runtimeClearenv(_env: crate::map::Map<GoString, isize>) {}
 
 pub fn gettimeofday<T, E>(_tv: crate::mem::Ptr<T>) -> E {
     unsupported("gettimeofday")
