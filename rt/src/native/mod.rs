@@ -27,6 +27,9 @@ pub mod internal_reflectlite;
 pub mod internal_runtime_maps;
 pub mod internal_runtime_sys;
 pub mod internal_runtime_syscall;
+// Go 1.26 moved the Linux entry point to internal/runtime/syscall/linux.
+#[cfg(target_os = "linux")]
+pub use internal_runtime_syscall as internal_runtime_syscall_linux;
 pub mod internal_sync;
 pub mod internal_syscall_unix;
 pub mod iter;

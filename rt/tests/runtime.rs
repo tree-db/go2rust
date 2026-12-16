@@ -461,6 +461,15 @@ fn pointer_free_types_say_so() {
     assert_eq!(p.load(), [0; 4]);
 }
 
+// The Go 1.26 and older Linux package paths must both provide the
+// runtime call used by the generated syscall crate.
+#[cfg(target_os = "linux")]
+const _: () = {
+    type Syscall6 = fn(usize, usize, usize, usize, usize, usize, usize) -> (usize, usize, usize);
+    let _: Syscall6 = gort::native::internal_runtime_syscall::Syscall6;
+    let _: Syscall6 = gort::native::internal_runtime_syscall_linux::Syscall6;
+};
+
 fn main() {
     gort::gc::init();
     let tests: &[(&str, fn())] = &[("switches_there_and_back", switches_there_and_back), ("backtraces_end_at_the_goroutine", backtraces_end_at_the_goroutine), ("many_stacks", many_stacks), ("itabs", itabs), ("coroutines", coroutines), ("unbuffered_handoff_is_not_a_deadlock", unbuffered_handoff_is_not_a_deadlock), ("headers_are_gcs", abi_data::headers_are_gcs), ("kinds_point_at_their_parts", abi_data::kinds_point_at_their_parts), ("pointers_are_direct", abi_data::pointers_are_direct), ("methods_are_in_the_uncommon_type", abi_data::methods_are_in_the_uncommon_type), ("maps_agree_with_a_model", maps_agree_with_a_model), ("ranges_start_at_the_first_live_entry", ranges_start_at_the_first_live_entry), ("function_objects", function_objects), ("small_values_share_boxes", small_values_share_boxes), ("pointer_free_types_say_so", pointer_free_types_say_so)];
