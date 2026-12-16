@@ -878,14 +878,10 @@ func (e *Emitter) constSpec(s *ast.ValueSpec, d *ast.GenDecl) string {
 		fmt.Fprintf(&b, "pub const %s: %s = %s;\n", ident(n.Name), e.rustType(t), e.constValue(c.Val(), t))
 		items = true
 	}
-	doc := docComment(s.Doc)
 	if !items {
-		// Nothing for the doc comment to document (const _ = …): a
-		// plain comment.
-		doc = strings.ReplaceAll(doc, "/// ", "// ")
-		doc = strings.ReplaceAll(doc, "///\n", "//\n")
+		return plainComment(s.Doc) + b.String()
 	}
-	return doc + b.String()
+	return docComment(s.Doc) + b.String()
 }
 
 // embeddedValue is the value of a package variable that gc's //go:embed
@@ -952,7 +948,6 @@ func fieldIndex(st *types.Struct, name string) int {
 // initializer's job, which assigns them in Go's order.
 func (e *Emitter) globalVarSpec(s *ast.ValueSpec, d *ast.GenDecl) string {
 	var b strings.Builder
-	b.WriteString(docComment(s.Doc))
 	for _, n := range s.Names {
 		if n.Name == "_" {
 			continue
@@ -979,7 +974,10 @@ func (e *Emitter) globalVarSpec(s *ast.ValueSpec, d *ast.GenDecl) string {
 			fmt.Fprintf(&b, "pub(crate) fn %s() {\n%s}\n", e.initializerName(in), e.initializer(in))
 		}
 	}
-	return b.String() + "\n"
+	if b.Len() == 0 {
+		return plainComment(s.Doc) + "\n"
+	}
+	return docComment(s.Doc) + b.String() + "\n"
 }
 
 // constValue writes a constant of a type.
