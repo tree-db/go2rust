@@ -2,6 +2,8 @@
 
 ## Implementation Status
 
+The rules runtime exposes Linux `Syscall6` under both the original package path and the Go 1.26 path. Other helpers in the new package still need separate coverage.
+
 ### ✅ Phase 1: Hello World
 
 Basic program transpilation
