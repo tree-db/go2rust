@@ -43,6 +43,7 @@ pub const KIND_DIRECT_IFACE: u8 = 1 << 5;
 /// The kind's bits of `kind_`.
 pub const KIND_MASK: u8 = (1 << 5) - 1;
 pub const TFLAG_NAMED: u8 = 1 << 2;
+const TFLAG_DIRECT_IFACE: u8 = 1 << 5;
 
 /// `abi.UncommonType`.
 #[repr(C)]
@@ -450,6 +451,14 @@ impl std::ops::Deref for AbiType {
 }
 
 impl AbiType {
+    fn is_direct_iface(&self) -> bool {
+        if cfg!(feature = "abi-direct-iface-tflag") {
+            self.tflag & TFLAG_DIRECT_IFACE != 0
+        } else {
+            self.kind_ & KIND_DIRECT_IFACE != 0
+        }
+    }
+
     /// The runtime descriptor this abi data is of; for a type reflect
     /// made, one made from the abi data (made_descriptor).
     #[inline]
@@ -528,7 +537,7 @@ fn made_descriptor(a: &AbiType) -> &'static Type {
         ops: crate::iface::Ops::None,
         ptr: None,
         slice_of: None,
-        direct: a.kind_ & KIND_DIRECT_IFACE != 0,
+        direct: a.is_direct_iface(),
         abi: AbiSlot { state: AtomicU8::new(BUILT), ptr: AtomicPtr::new(a as *const AbiType as *mut AbiType) },
     }));
     made.insert(key, t);
@@ -838,6 +847,16 @@ unsafe fn fill(t: &'static Type, p: *mut AbiType) {
     if uncommon(t) {
         tflag |= TFLAG_UNCOMMON;
     }
+    let mut kind = t.kind as u8;
+    if t.direct {
+        // Newer Go's Kind() returns Kind_ without masking. It stores the
+        // direct-interface bit in TFlag instead.
+        if cfg!(feature = "abi-direct-iface-tflag") {
+            tflag |= TFLAG_DIRECT_IFACE;
+        } else {
+            kind |= KIND_DIRECT_IFACE;
+        }
+    }
     let align = crate::go::go_align(t) as u8;
     let equal = match t.eq {
         Some(eq) => {
@@ -854,7 +873,7 @@ unsafe fn fill(t: &'static Type, p: *mut AbiType) {
         tflag,
         align_: align,
         field_align_: align,
-        kind_: t.kind as u8 | if t.direct { KIND_DIRECT_IFACE } else { 0 },
+        kind_: kind,
         equal,
         gcdata,
         str_: name_off(new_name(t.name, "", false, false)),

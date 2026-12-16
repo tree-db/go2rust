@@ -2,10 +2,60 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
+
+	"go2rust/rules"
 )
+
+func TestReflectErrorTypeInit(t *testing.T) {
+	src, err := filepath.Abs("testdata/reflect_error_type_init")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: src}, "internal/abi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pkgs) != 1 || packages.PrintErrors(pkgs) != 0 {
+		t.Fatal("could not load internal/abi")
+	}
+	wantFeature := pkgs[0].Types.Scope().Lookup("TFlagDirectIface") != nil
+
+	tmp := t.TempDir()
+	out := filepath.Join(tmp, "reflect_error_type_init")
+	cache := filepath.Join(tmp, "cache")
+	if err := run(src, out, "", cache); err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := os.ReadFile(filepath.Join(cache, goVersion(), rules.CrateName("internal/abi"), "Cargo.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Contains(string(manifest), `features = ["abi-direct-iface-tflag"]`); got != wantFeature {
+		t.Fatalf("internal/abi manifest has runtime TFlag feature = %v, want %v:\n%s", got, wantFeature, manifest)
+	}
+
+	t.Run("executable", func(t *testing.T) {
+		if os.Getenv("GO2RUST_TEST_EXECUTABLES") != "1" {
+			t.Skip("set GO2RUST_TEST_EXECUTABLES=1 to build and run the translated fixture")
+		}
+		target := filepath.Join(tmp, "target")
+		cmd := exec.Command("cargo", "build", "--quiet", "--target-dir", target)
+		cmd.Dir = out
+		if log, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("cargo build: %v\n%s", err, log)
+		}
+		got, err := exec.Command(filepath.Join(target, "debug", "reflect_error_type_init")).CombinedOutput()
+		if err != nil || string(got) != "reached main\n" {
+			t.Fatalf("translated program output %q, status %v, want %q", got, err, "reached main\n")
+		}
+	})
+}
 
 // TestOutputIsDeterministic translates one package several times. The
 // loader parses a package's files concurrently, so token.Pos differs
